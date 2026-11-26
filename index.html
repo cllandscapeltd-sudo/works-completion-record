@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="完工記錄">
+<title>Works Completion Record</title>
+<style>
+:root{--g:#2e7d32;--o:#ef6c00;--o2:#fff3e0;--bd:#dfe3e0;--tx:#1d2420;--sub:#6b756f;--bg:#f4f6f5;--r:#c62828}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang HK","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--g);color:#fff}
+#hTitle{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:15px}
+#qBtn.has{background:var(--o)} #qBtn.busy{opacity:.6}
+main{padding:12px;max-width:760px;margin:0 auto;padding-bottom:40px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:16px} h3.sec{margin:16px 4px 8px;font-size:15px;color:var(--sub)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px} .row.gap>*{flex:1}
+.sub{color:var(--sub);font-size:13px} .tap{cursor:pointer}
+input,select,textarea{width:100%;font-size:16px;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;margin:4px 0;background:#fff;font-family:inherit}
+input[type=checkbox]{width:auto;margin:0} input[type=range]{padding:0} .num{max-width:70px}
+button,.btn{display:inline-block;text-align:center;text-decoration:none;font-size:15px;padding:10px 14px;border-radius:9px;border:1px solid var(--bd);background:#fff;color:var(--tx);cursor:pointer;font-family:inherit}
+.pri{background:var(--g)!important;color:#fff!important;border-color:var(--g)!important}
+.warn{color:var(--r);border-color:#f0c4c4} .ghost{background:transparent;border-color:transparent;color:var(--sub)}
+.small{padding:6px 10px;font-size:13px} .big{width:100%;padding:14px;font-size:16px;margin:6px 0}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .btnrow.col{flex-direction:column} .btnrow.col>*{width:100%}
+.bar{height:6px;background:#eceeed;border-radius:3px;margin-top:8px;overflow:hidden} .bar i{display:block;height:100%;background:var(--g)}
+.wk{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f0f2f1}
+.wk .wn{flex:1} .wk small{color:var(--sub);margin-left:6px} .wk input[type=number]{width:62px;margin:0}
+.pr{display:flex;align-items:center;gap:6px;margin:8px 0} .pl{width:42px;font-size:12px;color:var(--sub)} .arrow{color:var(--sub)}
+.pr .tile{flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px;margin-top:8px}
+.tile{position:relative;aspect-ratio:3/4;border:2px dashed var(--bd);border-radius:10px;overflow:hidden;background:#fafbfa;cursor:pointer}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none} .tile.has img{display:block}
+.tile.ok{border:2px solid var(--g)} .tile.q{border:2px solid var(--o)} .tile.dis{opacity:.4}
+.tl{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:1px 6px;border-radius:6px}
+.ic{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+.tile.ok .ic{background:var(--g);color:#fff} .tile.q .ic{background:var(--o);color:#fff}
+.tile.none .ic{inset:0;margin:auto;background:none;font-size:28px;color:#b8bfbb;width:auto;height:auto}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.mh{margin-bottom:8px} .lbl{font-size:13px;color:var(--sub);margin:10px 0 4px}
+img.ref,img.cur{width:100%;max-height:48vh;object-fit:contain;background:#111;border-radius:10px;display:block}
+.note{background:var(--o2);padding:8px 10px;border-radius:8px;margin-top:6px;font-size:14px}
+.tip{font-size:13px;color:var(--sub);margin-top:6px}
+.cmp{display:flex;gap:6px} .cmp figure{flex:1;margin:0;min-width:0}
+.cmp img{width:100%;height:36vh;object-fit:contain;background:#111;border-radius:8px;display:block}
+figcaption{text-align:center;font-size:12px;color:var(--sub)}
+.ovw{text-align:center} .ov{position:relative;display:inline-block;background:#111;border-radius:8px;overflow:hidden}
+.ov img:first-child{display:block;max-width:100%;max-height:50vh} #ovTop{position:absolute;inset:0;width:100%;height:100%}
+.warnbox{background:#fdecea;color:var(--r);padding:8px 10px;border-radius:8px;margin-top:8px;font-size:14px}
+.hidden{display:none!important}
+#srcList{max-height:50vh;overflow:auto;margin-top:4px}
+.srci{padding:8px 6px;border-bottom:1px solid #f0f2f1} .srci:active{background:#eef5ef}
+details summary{cursor:pointer;padding:4px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(160px);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:90;max-width:90vw;transition:transform .25s;font-size:14px}
+#toast.show{transform:translateX(-50%) translateY(0)}
+.busy{position:fixed;inset:0;background:rgba(255,255,255,.75);z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.spin{width:36px;height:36px;border:4px solid #cfd8d3;border-top-color:var(--g);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.zoom{position:fixed;inset:0;background:#000;z-index:75;display:flex;align-items:center;justify-content:center}
+.zoom img{max-width:100%;max-height:100%}
+/* 即時對位 */
+.live{position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column}
+.lv-stage{flex:1;display:flex;min-height:0}
+.lv-ref,.lv-cam{position:relative;flex:1;min-width:0}
+.lv-ref img,.lv-cam video,.lv-cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.lv-ref{border-right:2px solid #fff}
+.lv-ref span,.lv-cam span{position:absolute;top:8px;left:8px;z-index:2;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:6px}
+.live.ghost .lv-ref{display:none} .live.split #lvGhost{display:none}
+#lvGhost{pointer-events:none}
+.lv-bar{display:flex;align-items:center;gap:10px;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));color:#fff}
+.lv-bar button{background:#333;color:#fff;border:0} .lv-bar input{flex:1}
+.lv-error{background:#5c1616;color:#fff;text-align:center;padding:10px;white-space:pre-wrap;font-size:14px}
+.shutter{width:64px;height:64px;border-radius:50%!important;border:4px solid #fff!important;background:#e53935!important;padding:0}
+</style>
+</head>
+<body>
+<header>
+  <button id="backBtn" class="hidden" data-act="back">‹</button>
+  <div id="hTitle">Works Completion Record</div>
+  <button id="qBtn" data-act="upload" title="上載">⬆ <span id="qCount">0</span></button>
+</header>
+<main id="view"><p class="sub">載入中…</p></main>
+
+<div id="modal" class="modal hidden"><div class="sheet" id="modalBody"></div></div>
+
+<div id="live" class="live split hidden">
+  <div class="lv-stage">
+    <div class="lv-ref"><span>Before</span><img id="lvRef" alt=""></div>
+    <div class="lv-cam"><span>After（鏡頭）</span><video id="lvVid" playsinline autoplay muted></video><img id="lvGhost" alt=""></div>
+  </div>
+  <div id="lvError" class="lv-error hidden"></div>
+  <div class="lv-bar">
+    <button data-act="lvClose">✕</button>
+    <button id="lvModeBtn" data-act="lvMode">切換：疊影</button>
+    <input type="range" id="lvOp" min="0" max="80" value="35" title="疊影透明度">
+    <button id="lvShootBtn" class="shutter" data-act="lvShoot" aria-label="拍攝 After 相"></button>
+  </div>
+</div>
+
+<div id="zoom" class="zoom hidden" data-act="unzoom"><img id="zoomImg" alt=""></div>
+<div id="busy" class="busy hidden"><div class="spin"></div><div id="busyMsg"></div></div>
+<div id="toast"></div>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="galIn" accept="image/*" hidden>
+
+<script>
+/* ============ State & utils ============ */
+const S = { boot:null, pid:null, data:null, photos:{}, queue:{}, mem:{}, tree:null, view:'home',
+            slot:null, pending:null, pendingAt:null, stream:null, lvMode:'split', uploading:false, auto:true };
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nat = (a,b) => String(a).localeCompare(String(b), undefined, {numeric:true});
+const keyOf = (t,w,seq,ph) => [S.pid,t,w,seq,ph].join('|');
+
+/* 方法 B：改用 Cloudflare Worker 代理 Apps Script，避免瀏覽器 CORS 問題。
+   將下面網址改成你部署後嘅 Worker 網址（末尾不需 /）。 */
+const API_URL = 'https://wcr-api.cl-landscapeltd.workers.dev';
+const LIVE_URL = location.href;
+const IN_GAS = !!(window.google && google.script && google.script.run);
+
+async function run(fn, ...a){
+  if(!IN_GAS){
+    if(API_URL.includes('YOUR-WORKER')) throw new Error('請先設定 index.html 嘅 API_URL 為 Cloudflare Worker 網址');
+    let r;
+    try {
+      r = await fetch(API_URL, {
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({fn, args:a}),
+        cache:'no-store'
+      });
+    } catch(e) {
+      throw new Error('連唔到中轉 API，請檢查 Worker 網址、ALLOWED_ORIGIN 同網絡（' + e.message + '）');
+    }
+    const body = await r.text();
+    let j;
+    try { j = JSON.parse(body); }
+    catch(e){ throw new Error('後台回應唔係 JSON（HTTP '+r.status+'）：'+body.slice(0,160)); }
+    if(!r.ok || !j.ok) throw new Error(j.error || ('後台 HTTP '+r.status));
+    return j.data;
+  }
+  return new Promise((res,rej) => {
+    const r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
+    if(typeof r[fn] !== 'function') return rej(new Error('Code.gs 未更新／未重新部署：'+fn));
+    r[fn](...a);
+  });
+}
+function toast(m, ms){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'), ms||2600); }
+function busy(on, msg){ $('#busy').classList.toggle('hidden', !on); $('#busyMsg').textContent = msg || ''; }
+function showErr(e){ busy(false); toast('⚠ ' + ((e && e.message) || e), 5000); }
+function ls(k, v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(e){ return null; } }
+
+/* ============ Local storage (IndexedDB) ============ */
+const DB = { db:null,
+  open(){ return new Promise((res,rej)=>{ if(!window.indexedDB) return rej(new Error('no idb'));
+    const r = indexedDB.open('wcr_v1', 1);
+    r.onupgradeneeded = () => { const d=r.result;
+      if(!d.objectStoreNames.contains('queue')) d.createObjectStore('queue',{keyPath:'key'});
+      if(!d.objectStoreNames.contains('cache')) d.createObjectStore('cache',{keyPath:'id'}); };
+    r.onsuccess = () => { DB.db = r.result; res(); };
+    r.onerror = () => rej(r.error); }); },
+  req(store, mode, fn){ return new Promise((res,rej)=>{ if(!DB.db) return res(undefined);
+    const t = DB.db.transaction(store, mode); const q = fn(t.objectStore(store));
+    t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error); }); },
+  put(s,v){ return DB.req(s,'readwrite',o=>o.put(v)); },
+  get(s,k){ return DB.req(s,'readonly',o=>o.get(k)); },
+  del(s,k){ return DB.req(s,'readwrite',o=>o.delete(k)); },
+  all(s){ return DB.req(s,'readonly',o=>o.getAll()); }
+};
+async function cacheGet(id){ if(S.mem[id]) return S.mem[id]; try{ const r=await DB.get('cache',id); if(r) return r.dataUrl; }catch(e){} return null; }
+async function cachePut(id, d){ if(!DB.db) S.mem[id]=d; try{ await DB.put('cache',{id, dataUrl:d}); }catch(e){} }
+async function imageFor(key, fetch){
+  const q = S.queue[key]; if(q) return q.dataUrl;
+  const p = S.photos[key]; if(!p) return null;
+  let d = await cacheGet(p.fileId); if(d || fetch===false) return d;
+  d = await run('getPhotoData', p.fileId); await cachePut(p.fileId, d); return d;
+}
+
+/* ============ Data helpers ============ */
+function setData(d){ S.data=d; S.photos={}; d.photos.forEach(p => S.photos[p.key]=p); }
+function trees(){ return [...new Set(S.data.items.map(i=>i.tree))].sort(nat); }
+function itemsOf(t){ return S.data.items.filter(i=>i.tree===t).sort((a,b)=>a.order-b.order || nat(a.work,b.work)); }
+function slots(it){ const o=[]; for(let s=1;s<=it.count;s++){ if(it.mode==='record') o.push({seq:s,phase:'Record'}); else o.push({seq:s,phase:'Before'},{seq:s,phase:'After'}); } return o; }
+function st(key){ return S.queue[key] ? 'q' : (S.photos[key] ? 'ok' : 'none'); }
+function prog(list){ let tot=0,done=0,q=0;
+  list.forEach(it => slots(it).forEach(s => { tot++; const x=st(keyOf(it.tree,it.work,s.seq,s.phase)); if(x!=='none') done++; if(x==='q') q++; }));
+  return {tot,done,q}; }
+function bar(p){ return `<div class="bar"><i style="width:${p.tot?Math.round(p.done/p.tot*100):0}%"></i></div>`; }
+function noteOf(k){ const q=S.queue[k]; if(q) return q.meta.note; const p=S.photos[k]; return p ? p.note : ''; }
+function who(){ let n = ls('wcr_name') || '';
+  if(!n){ n = (prompt('請輸入你的名字（記錄拍攝人）', (S.boot && S.boot.user) || '') || '').trim(); if(n) ls('wcr_name', n); }
+  return n; }
+function parseIds(txt){ const out=[];
+  txt.split(/[\n,，;、]+/).map(s=>s.trim()).filter(Boolean).forEach(s=>{
+    const m = s.match(/^([A-Za-z]*\s*)(\d+)\s*[-~–至]\s*(?:[A-Za-z]*\s*)?(\d+)$/);
+    if(m && +m[3] >= +m[2] && +m[3]-+m[2] < 500){
+      const pad = m[2].length>1 && m[2][0]==='0' ? m[2].length : 0;
+      for(let i=+m[2]; i<=+m[3]; i++) out.push(m[1] + String(i).padStart(pad,'0'));
+    } else out.push(s); });
+  return [...new Set(out)]; }
+function setHeader(t, back){ $('#hTitle').textContent=t; $('#backBtn').classList.toggle('hidden', !back); }
+function updQ(){ const n=Object.keys(S.queue).length; $('#qCount').textContent=n; $('#qBtn').classList.toggle('has', n>0); }
+
+/* ============ Views ============ */
+function renderHome(){
+  S.view='home'; S.pid=null; S.tree=null; setHeader('Works Completion Record', false);
+  const ps = S.boot.projects, qn = Object.keys(S.queue).length;
+  $('#view').innerHTML = `
+  ${qn?`<div class="card warnbox">⏳ 手機仍有 ${qn} 張相未上載　<button class="small pri" data-act="upload">上載</button></div>`:''}
+  <h3 class="sec">項目（${ps.length}）</h3>
+  ${ps.map(p=>`<div class="card tap" data-act="open" data-id="${esc(p.id)}"><div class="row"><div>${projLabel(p.id,p.name)}
+     <div class="sub">${esc(p.client)} · ${p.trees} 棵樹 · ${p.photos} 張相</div></div><span>›</span></div></div>`).join('') || '<p class="sub">未有項目</p>'}
+  <section class="card"><h3>新增項目（由項目總表揀）</h3>
+    <input id="srcQ" placeholder="搜尋編號 / 名稱 / 客戶" autocomplete="off">
+    <div id="srcList"><p class="sub">載入項目總表…</p></div>
+    <details style="margin-top:8px"><summary class="sub">總表冇？手動輸入</summary>
+      <input id="npId" placeholder="項目編號（例：IS4049 / KDL26066）">
+      <input id="npName" placeholder="項目名稱 / 地點">
+      <input id="npClient" placeholder="客戶">
+      <button class="pri" data-act="newProject">建立項目</button></details></section>
+  <section class="card"><label class="row"><span>影完自動上載（有網絡時）</span><input type="checkbox" id="autoUp" ${S.auto?'checked':''}></label>
+    <div class="sub">拍攝人：${esc(ls('wcr_name')||'（未設定）')}　<button class="small ghost" data-act="rename">更改</button></div></section>`;
+  loadSource();
+}
+
+/* ---- 項目總表 ---- */
+function projLabel(id, name){ const job=String(id).split(' ')[0]; const rest=name || String(id).slice(job.length).trim();
+  return `<b>${esc(job)}</b>　${esc(rest)}`; }
+async function loadSource(force){
+  if(!S.src || force){
+    try{ S.src = await run('getSourceProjects'); }
+    catch(e){ const l=$('#srcList'); if(l) l.innerHTML = `<div class="warnbox">${esc((e&&e.message)||e)}</div>`; return; }
+  }
+  renderSrc();
+}
+function renderSrc(){
+  const l=$('#srcList'); if(!l || !S.src) return;
+  const q = ($('#srcQ') ? $('#srcQ').value : '').trim().toLowerCase();
+  const have = new Set(S.boot.projects.map(p=>p.id));
+  const hits = [];
+  S.src.rows.forEach((r,i)=>{ if(have.has(r.key)) return;
+    if(q && (r.id+' '+r.name+' '+r.client).toLowerCase().indexOf(q) < 0) return;
+    hits.push(i); });
+  l.innerHTML = (hits.slice(0,30).map(i=>{ const r=S.src.rows[i];
+      return `<div class="srci tap" data-act="pickSrc" data-i="${i}"><b>${esc(r.id)}</b>　${esc(r.name)}<div class="sub">${esc(r.client)}</div></div>`; }).join('')
+    || '<p class="sub">冇符合嘅項目（已建立嘅唔會再顯示）</p>')
+    + `<div class="sub" style="margin-top:6px">來源：${esc(S.src.sheet)} · 共 ${S.src.rows.length} 個${hits.length>30?' · 顯示頭 30 個，請搜尋':''}
+       <button class="small ghost" data-act="reloadSrc">↻</button></div>
+       <details><summary class="sub">欄位對應</summary><div class="sub">
+       編號：${esc(S.src.headers.id)}　描述：${esc(S.src.headers.name||'（搵唔到）')}　客戶：${esc(S.src.headers.client||'（搵唔到）')}<br>
+       總表所有欄：${esc((S.src.allHeaders||[]).join(' | '))}</div></details>`;
+}
+async function pickSrc(i){
+  const r = S.src.rows[i]; if(!r) return;
+  if(!confirm(`建立項目：\n${r.id}  ${r.name}\n${r.client}`)) return;
+  busy(true,'建立中…');
+  try{ S.boot = await run('createProject', {id:r.id, name:r.name, client:r.client, by:who()}); busy(false); await openProject(r.key); }
+  finally{ busy(false); }
+}
+
+function renderProject(){
+  S.view='project'; S.tree=null;
+  const P=S.data.project, ts=trees(), wt=S.boot.workTypes;
+  setHeader(P.id, true);
+  $('#view').innerHTML = `
+  <section class="card"><div class="row"><div>${projLabel(P.id,P.name)}<div class="sub">${esc(P.client)}</div></div>
+    <a class="btn small" href="${esc(P.folderUrl)}" target="_blank">Drive</a></div>
+    <div class="btnrow"><button class="small" data-act="refresh">↻ 更新</button>
+      <button class="small" data-act="prefetch">⬇ 離線下載 Before 相</button>
+      <button class="small" data-act="report" data-tree="">📄 全項目報告</button></div></section>
+  <h3 class="sec">樹木（${ts.length}）</h3>
+  ${ts.map(t=>{ const its=itemsOf(t), p=prog(its);
+    return `<div class="card tap" data-act="tree" data-tree="${esc(t)}"><div class="row"><b>${esc(t)}</b>
+      <span class="sub">${p.done}/${p.tot}${p.q?' · ⏳'+p.q:''}${p.done===p.tot?' ✅':''} ›</span></div>
+      <div class="sub">${its.map(i=>esc(i.work)).join(' · ')}</div>${bar(p)}</div>`; }).join('') || '<p class="sub">未有樹木，請喺下面加入</p>'}
+  <section class="card"><h3>新增樹木</h3>
+    <textarea id="ntIds" rows="3" placeholder="樹號：每行一個或逗號分隔，可用範圍（例：T1-T20, IS4049）"></textarea>
+    <div class="sub" style="margin:6px 0">要做嘅工序（同一批樹用同一套，之後可逐棵再改）</div>
+    ${wt.map((w,i)=>`<label class="wk"><input type="checkbox" data-wi="${i}" ${w.fixed?'checked disabled':''}>
+      <span class="wn">${esc(w.name)}<small>${w.mode==='pair'?'前後對照':'記錄相'}</small></span>
+      <input type="number" min="1" max="30" value="${w.def}" data-wc="${i}"><small>${w.mode==='pair'?'角度':'張'}</small></label>`).join('')}
+    <div class="row gap" style="margin-top:6px"><input id="ntCustom" placeholder="其他工序（自訂，可留空）">
+      <select id="ntCustomMode"><option value="pair">前後對照</option><option value="record">記錄相</option></select>
+      <input id="ntCustomCnt" type="number" min="1" max="30" value="1" class="num"></div>
+    <button class="pri big" data-act="addTrees">加入樹木</button></section>`;
+}
+
+function tile(it, s, ph){
+  const k=keyOf(it.tree,it.work,s,ph), x=st(k);
+  const dis = ph==='After' && st(keyOf(it.tree,it.work,s,'Before'))==='none';
+  return `<div class="tile ${x}${dis?' dis':''}" data-act="slot" data-work="${esc(it.work)}" data-seq="${s}" data-phase="${ph}">
+    <img data-thumb="${esc(k)}" alt=""><span class="tl">${ph==='Record'?'('+s+')':ph}</span>
+    <span class="ic">${x==='ok'?'✓':x==='q'?'⏳':'＋'}</span></div>`;
+}
+function workCard(it){
+  const p=prog([it]), pair=it.mode!=='record'; let body='';
+  if(pair){ for(let s=1;s<=it.count;s++) body += `<div class="pr"><div class="pl">角度 ${s}</div>${tile(it,s,'Before')}<div class="arrow">→</div>${tile(it,s,'After')}</div>`; }
+  else body = '<div class="grid">' + Array.from({length:it.count},(_,i)=>tile(it,i+1,'Record')).join('') + '</div>';
+  const w = esc(it.work);
+  return `<section class="card"><div class="row"><b>${w}</b><span class="sub">${pair?'前後對照':'記錄相'} · ${p.done}/${p.tot}</span></div>${body}
+    <div class="btnrow"><button class="small" data-act="cnt" data-work="${w}" data-d="1">＋${pair?'角度':'張'}</button>
+    <button class="small" data-act="cnt" data-work="${w}" data-d="-1">－</button>
+    ${it.work!=='Whole View'?`<button class="small warn" data-act="rmWork" data-work="${w}">刪除工序</button>`:''}</div></section>`;
+}
+function renderTree(){
+  S.view='tree'; const t=S.tree, its=itemsOf(t), p=prog(its);
+  setHeader(t, true);
+  const used = new Set(its.map(i=>i.work)), avail = S.boot.workTypes.filter(w=>!used.has(w.name));
+  $('#view').innerHTML = `
+  <section class="card"><b>${esc(t)}</b><div class="sub">${esc(S.pid)} · 完成 ${p.done}/${p.tot}${p.q?' · '+p.q+' 張待上載':''}</div>${bar(p)}
+    <div class="tip">次序：先影晒所有 Before → 做工程 → 再逐格影 After（After 會顯示 Before 對照）</div></section>
+  ${its.map(workCard).join('')}
+  <section class="card"><h3>加工序</h3><div class="row"><select id="awSel">
+    ${avail.map(w=>`<option value="${esc(w.name)}">${esc(w.name)}</option>`).join('')}<option value="__c">其他（自訂）…</option></select>
+    <button data-act="addWork">加入</button></div></section>
+  <button class="pri big" data-act="report" data-tree="${esc(t)}">📄 產生 ${esc(t)} 完成報告</button>
+  <button class="warn small" data-act="rmTree">刪除此樹</button>`;
+  loadThumbs();
+}
+async function loadThumbs(){
+  const v = S.view + '|' + S.tree;
+  for(const im of [...document.querySelectorAll('img[data-thumb]')]){
+    if(S.view + '|' + S.tree !== v) return;
+    const k = im.dataset.thumb; if(st(k)==='none') continue;
+    try{ const d = await imageFor(k); if(d && im.isConnected){ im.src=d; im.parentElement.classList.add('has'); } }catch(e){}
+  }
+}
+
+/* ============ Project / tree actions ============ */
+async function goHome(){ busy(true,'載入…'); try{ S.boot = await run('getBootstrap'); renderHome(); } finally{ busy(false); } }
+async function openProject(id){ busy(true,'載入項目…'); try{ S.pid=id; setData(await run('getProject', id)); renderProject(); } finally{ busy(false); } }
+async function newProject(){
+  const p={ id:$('#npId').value.trim(), name:$('#npName').value.trim(), client:$('#npClient').value.trim(), by:who() };
+  if(!p.id) return toast('請輸入項目編號');
+  busy(true,'建立中…'); try{ S.boot = await run('createProject', p); busy(false); await openProject(S.boot.projects.find(x=>x.id===p.id) ? p.id : S.boot.projects[0].id); } finally{ busy(false); }
+}
+async function addTrees(){
+  const ids = parseIds($('#ntIds').value); if(!ids.length) return toast('請輸入樹號');
+  if(ids.length > 300) return toast('一次最多 300 棵');
+  const works=[];
+  document.querySelectorAll('[data-wi]').forEach(cb=>{ if(!cb.checked) return;
+    const w=S.boot.workTypes[+cb.dataset.wi], c=+document.querySelector(`[data-wc="${cb.dataset.wi}"]`).value || w.def;
+    works.push({work:w.name, mode:w.mode, count:c}); });
+  const cn=$('#ntCustom').value.trim();
+  if(cn) works.push({work:cn, mode:$('#ntCustomMode').value, count:+$('#ntCustomCnt').value||1});
+  if(!confirm(`加入 ${ids.length} 棵樹：${ids.slice(0,10).join(', ')}${ids.length>10?' …':''}\n\n工序：${works.map(w=>w.work+' ×'+w.count).join('、')}`)) return;
+  busy(true,'儲存中…'); try{ setData(await run('addTrees', S.pid, ids, works)); renderProject(); toast('已加入'); } finally{ busy(false); }
+}
+async function changeCount(work, d){
+  const it = itemsOf(S.tree).find(i=>i.work===work); if(!it) return;
+  const n = it.count + d; if(n < 1 || n > 30) return;
+  if(d < 0 && slots(it).filter(s=>s.seq===it.count).some(s=>st(keyOf(it.tree,work,s.seq,s.phase))!=='none')
+     && !confirm('最後一組已有相片，減少後報告不會包括，確定？')) return;
+  busy(true); try{ setData(await run('setItemCount', S.pid, S.tree, work, n)); renderTree(); } finally{ busy(false); }
+}
+async function rmWork(work){
+  if(!confirm(`刪除工序「${work}」？（已上載相片會保留喺 Drive，但不會入報告）`)) return;
+  busy(true); try{ setData(await run('removeItem', S.pid, S.tree, work)); renderTree(); } finally{ busy(false); }
+}
+async function addWork(){
+  let v=$('#awSel').value, mode, count;
+  if(v==='__c'){ v=(prompt('工序名稱（英文，會用於檔名及報告）')||'').trim(); if(!v) return;
+    mode = confirm(`「${v}」係前後對照？\n（確定 = 前後對照；取消 = 記錄相）`) ? 'pair' : 'record'; count = mode==='pair'?1:2; }
+  else { const w=S.boot.workTypes.find(x=>x.name===v); mode=w.mode; count=w.def; }
+  busy(true); try{ setData(await run('addTrees', S.pid, [S.tree], [{work:v, mode, count}])); renderTree(); } finally{ busy(false); }
+}
+async function rmTree(){
+  if(!confirm(`刪除樹 ${S.tree} 嘅所有工序？（Drive 相片會保留）`)) return;
+  busy(true); try{ setData(await run('removeTree', S.pid, S.tree)); renderProject(); } finally{ busy(false); }
+}
+async function prefetch(){
+  const list = Object.values(S.photos).filter(p=>p.phase==='Before'); let n=0, have=0;
+  for(const p of list){
+    if(await cacheGet(p.fileId)){ have++; continue; }
+    busy(true, `下載 Before 相 ${have+n+1}/${list.length}`);
+    try{ await cachePut(p.fileId, await run('getPhotoData', p.fileId)); n++; }catch(e){ return showErr(e); }
+  }
+  busy(false); toast(`${list.length} 張 Before 相已存於本機（新下載 ${n} 張），冇網絡都可以對照`, 4000);
+}
+
+/* ============ Capture ============ */
+function openModal(h){ $('#modalBody').innerHTML=h; $('#modal').classList.remove('hidden'); $('#modalBody').scrollTop=0; }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#modalBody').innerHTML=''; }
+
+function openSlot(work, seq, phase){
+  const t=S.tree;
+  const s = S.slot = { tree:t, work, seq, phase, key:keyOf(t,work,seq,phase), note:'',
+                       refKey: phase==='After' ? keyOf(t,work,seq,'Before') : null };
+  if(s.refKey && st(s.refKey)==='none') return toast(`請先影 Before（角度 ${seq}）`);
+  const cur=st(s.key), refNote = s.refKey ? noteOf(s.refKey) : '';
+  openModal(`<div class="mh"><b>${esc(t)} · ${esc(work)}</b><div class="sub">${phase==='Record'?'記錄相 ('+seq+')':'角度 '+seq+' · '+phase}</div></div>
+    ${s.refKey?`<div class="lbl">Before 參考 — 企返同一位置、同一方向、同一焦距（撳相放大）</div>
+      <img id="refImg" class="ref" data-act="zoom" alt="">
+      <div class="note">${refNote?'📍 '+esc(refNote):'（Before 冇位置備註）'}</div>
+      <div class="tip">留意：樹喺畫面嘅位置、地平線高度、旁邊建築物 / 燈柱嘅相對位置</div>`:''}
+    ${cur!=='none'?`<div class="lbl">現有相片（${cur==='q'?'待上載':'已上載'}）</div><img id="curImg" class="cur" data-act="zoom" alt="">`:''}
+    ${phase==='Before'?`<div class="lbl">拍攝位置備註（之後影 After 嘅同事會見到）</div>
+      <input id="slotNote" placeholder="例：企喺街市閘口，向東影，包住電箱" value="${esc(noteOf(s.key)||'')}">`:''}
+    <div class="btnrow col">
+      ${phase==='After'?`<button class="pri" data-act="live">🎯 即時對位拍攝（左 Before／右鏡頭）</button>`:''}
+      <button class="${phase==='After'?'':'pri'}" data-act="cam">📷 ${cur!=='none'?'重拍':'拍照'}</button>
+      <button data-act="gal">🖼 從相簿選擇</button>
+      <button class="ghost" data-act="close">取消</button></div>`);
+  if(s.refKey) imageFor(s.refKey).then(d=>{ s.ref=d; const i=$('#refImg'); if(i&&d) i.src=d; }).catch(showErr);
+  if(cur!=='none') imageFor(s.key).then(d=>{ const i=$('#curImg'); if(i&&d) i.src=d; }).catch(()=>{});
+}
+function prepShot(){ const n=$('#slotNote'); if(S.slot) S.slot.note = n ? n.value.trim() : ''; }
+
+function compress(src, max, q){
+  max = max || 1920; q = q || 0.85;
+  return new Promise((res,rej)=>{
+    const url = src instanceof Blob ? URL.createObjectURL(src) : null, img = new Image();
+    img.onload = () => { const w=img.naturalWidth, h=img.naturalHeight, k=Math.min(1, max/Math.max(w,h));
+      const c=document.createElement('canvas'); c.width=Math.round(w*k); c.height=Math.round(h*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height); if(url) URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', q)); };
+    img.onerror = () => rej(new Error('無法讀取相片（如係 HEIC，請將相機設定改為「最相容」/ JPG）'));
+    img.src = url || src; });
+}
+function dims(src){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r({w:i.naturalWidth,h:i.naturalHeight}); i.onerror=()=>r(null); i.src=src; }); }
+
+async function showReview(){
+  const s=S.slot, after=s.phase==='After';
+  if(after && !s.ref) s.ref = await imageFor(s.refKey);
+  openModal(`<div class="mh"><b>確認相片</b><div class="sub">${esc(s.tree)} · ${esc(s.work)} · ${s.phase==='Record'?'('+s.seq+')':'角度 '+s.seq+' '+s.phase}</div></div>
+    ${after?`<div class="cmp"><figure><img src="${s.ref}" alt=""><figcaption>Before</figcaption></figure>
+        <figure><img src="${S.pending}" alt=""><figcaption>After</figcaption></figure></div>
+      <div class="lbl">疊影檢查角度（拉動滑桿比較，樹幹 / 建築物應該重疊）</div>
+      <div class="ovw"><div class="ov"><img src="${s.ref}" alt=""><img id="ovTop" src="${S.pending}" style="opacity:.5" alt=""></div></div>
+      <input type="range" id="ovR" min="0" max="100" value="50">
+      <div id="orWarn" class="warnbox hidden"></div>`
+    :`<img class="cur" src="${S.pending}" alt="">`}
+    <div class="btnrow"><button class="pri" data-act="confirm">✅ 確認使用</button><button data-act="retake">↺ 重拍</button></div>`);
+  if(after){
+    $('#ovR').oninput = e => { $('#ovTop').style.opacity = e.target.value/100; };
+    const [a,b] = await Promise.all([dims(s.ref), dims(S.pending)]);
+    if(a && b){ const ra=a.w/a.h, rb=b.w/b.h, w=$('#orWarn');
+      if((ra>1) !== (rb>1)) { w.textContent = `⚠ Before 係${ra>1?'橫':'直'}影，After 係${rb>1?'橫':'直'}影，建議重拍`; w.classList.remove('hidden'); }
+      else if(Math.abs(ra-rb)/ra > 0.08) { w.textContent = '⚠ 兩張相長闊比例唔同（可能用咗唔同相機模式 / 焦距），請檢查'; w.classList.remove('hidden'); } }
+  }
+}
+async function confirmShot(){
+  const s=S.slot; if(!S.pending) return;
+  const rec = { key:s.key, at:Date.now(), dataUrl:S.pending,
+    meta:{ projectId:S.pid, tree:s.tree, work:s.work, seq:s.seq, phase:s.phase,
+           note: s.phase==='Before' ? (s.note || noteOf(s.key) || '') : '', by:who(), takenAt:S.pendingAt || new Date().toISOString() } };
+  S.queue[s.key] = rec; try{ await DB.put('queue', rec); }catch(e){}
+  S.pending=null; closeModal(); updQ(); renderTree(); toast('已儲存喺手機（待上載）');
+  if(S.auto && navigator.onLine) uploadAll();
+}
+
+/* ---- 即時對位（安全 HTTPS 頂層網頁）---- */
+function cameraMessage(e){
+  if(!window.isSecureContext) return '網址唔係 HTTPS，無法使用相機';
+  const n = e && e.name || '';
+  if(n==='NotAllowedError' || n==='PermissionDeniedError')
+    return '相機權限被拒絕。請喺 Chrome 網站設定允許呢個網站使用相機，然後重新載入。';
+  if(n==='NotFoundError') return '手機搵唔到可用相機';
+  if(n==='NotReadableError') return '相機被其他程式佔用，請關閉其他拍照程式';
+  return '相機無法啟動：'+(e && e.message || n || '未知錯誤');
+}
+function liveError(message){
+  $('#lvError').textContent=message;
+  $('#lvError').classList.remove('hidden');
+  $('#lvShootBtn').disabled=true;
+}
+async function startLive(){
+  const s=S.slot;
+  if(!s || !s.refKey) return toast('請先選擇 After 相');
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    return toast('瀏覽器唔支援即時鏡頭，請用 Chrome HTTPS 網址',5000);
+  }
+  stopLive();
+  $('#live').classList.remove('hidden');
+  $('#lvError').classList.add('hidden');
+  $('#lvShootBtn').disabled=true;
+  $('#lvRef').removeAttribute('src');
+  $('#lvGhost').removeAttribute('src');
+  setLv('split');
+
+  // 必須喺按鈕事件中即時申請權限，唔可以先 await Before 相下載。
+  let streamPromise;
+  try {
+    streamPromise=navigator.mediaDevices.getUserMedia({audio:false,
+      video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}});
+  } catch(e) { liveError(cameraMessage(e)); return; }
+
+  // 平行載入 Before 相，唔影響相機啟動。
+  const refPromise=s.ref ? Promise.resolve(s.ref) : imageFor(s.refKey);
+  try {
+    const stream=await streamPromise;
+    if($('#live').classList.contains('hidden') || S.slot!==s){
+      stream.getTracks().forEach(t=>t.stop()); return;
+    }
+    S.stream=stream;
+    const video=$('#lvVid'); video.srcObject=stream;
+    video.setAttribute('playsinline',''); video.muted=true;
+    await video.play();
+    $('#lvShootBtn').disabled=false;
+  } catch(e) { if(!$('#live').classList.contains('hidden')) liveError(cameraMessage(e)); }
+  try {
+    const ref=await refPromise;
+    if(S.slot!==s || $('#live').classList.contains('hidden')) return;
+    if(!ref) throw new Error('Before 相不存在');
+    s.ref=ref; $('#lvRef').src=ref; $('#lvGhost').src=ref;
+  } catch(e){
+    if(!$('#live').classList.contains('hidden')) liveError('Before 相載入唔到：'+e.message);
+  }
+}
+function setLv(m){ S.lvMode=m; $('#live').className='live '+m;
+  $('#lvModeBtn').textContent=m==='split' ? '切換：疊影' : '切換：並排';
+  $('#lvGhost').style.opacity = $('#lvOp').value/100; }
+function stopLive(){
+  if(S.stream) S.stream.getTracks().forEach(t=>t.stop());
+  S.stream=null;
+  const v=$('#lvVid'); v.pause(); v.srcObject=null;
+  $('#live').classList.add('hidden');
+}
+async function shootLive(){
+  const v=$('#lvVid'); if(!S.stream || !v.videoWidth) return toast('鏡頭未準備好');
+  const c=document.createElement('canvas'); c.width=v.videoWidth; c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  const d=c.toDataURL('image/jpeg',0.92);
+  stopLive(); S.pending=await compress(d); S.pendingAt=new Date().toISOString();
+  await showReview();
+}
+
+/* ============ Upload ============ */
+async function uploadAll(){
+  if(S.uploading) return;
+  const recs = Object.values(S.queue).sort((a,b)=>(a.meta.phase==='After')-(b.meta.phase==='After') || a.at-b.at);
+  if(!recs.length) return toast('冇待上載相片');
+  S.uploading=true; $('#qBtn').classList.add('busy'); let ok=0;
+  try{
+    for(const r of recs){
+      if(S.queue[r.key] !== r) continue;
+      const res = await run('uploadPhoto', r.meta, r.dataUrl);
+      if(S.queue[r.key] === r){ delete S.queue[r.key]; try{ await DB.del('queue', r.key); }catch(e){} }
+      await cachePut(res.fileId, r.dataUrl);
+      if(S.pid === r.meta.projectId) S.photos[r.key] = { key:r.key, tree:r.meta.tree, work:r.meta.work, seq:r.meta.seq,
+        phase:r.meta.phase, fileId:res.fileId, fileName:res.fileName, note:r.meta.note, takenBy:r.meta.by, takenAt:r.meta.takenAt };
+      ok++; updQ();
+    }
+  }catch(e){ toast('上載中斷：' + ((e&&e.message)||e) + '。相片仍保留喺手機，稍後再撳 ⬆', 6000); }
+  finally{
+    S.uploading=false; $('#qBtn').classList.remove('busy'); updQ();
+    if(ok) toast(`已上載 ${ok} 張`);
+    if($('#modal').classList.contains('hidden')){ if(S.view==='tree') renderTree(); else if(S.view==='project') renderProject(); else renderHome(); }
+  }
+}
+
+/* ============ Report ============ */
+async function report(tree){
+  const ts = tree ? [tree] : trees(); if(!ts.length) return toast('未有樹木');
+  const pend = () => Object.values(S.queue).filter(r=>r.meta.projectId===S.pid && ts.includes(r.meta.tree)).length;
+  if(pend()){ if(!confirm(`仲有 ${pend()} 張相未上載，先上載再出報告？`)) return; await uploadAll(); if(pend()) return toast('仍有相片未上載成功，請再試'); }
+  let miss=0; ts.forEach(t=>{ const p=prog(itemsOf(t)); miss += p.tot-p.done; });
+  if(miss && !confirm(`仲有 ${miss} 個相位未影，照樣產生報告？（缺相位置留空）`)) return;
+  if(ts.length > 8 && !confirm(`${ts.length} 棵樹一次過做，可能超過 Apps Script 6 分鐘限制，建議逐棵產生。繼續？`)) return;
+  busy(true, '產生報告中…每頁約 2–3 秒');
+  try{
+    const r = await run('generateReport', S.pid, ts);
+    openModal(`<div class="mh"><b>報告已產生</b><div class="sub">${r.pages} 頁 · 已存入項目 Drive「Reports」資料夾</div></div>
+      <div class="btnrow col"><a class="btn pri" href="${esc(r.pdfUrl)}" target="_blank">開啟 PDF</a>
+        <a class="btn" href="${esc(r.docUrl)}" target="_blank">開啟 Google Doc（可修改）</a></div>
+      ${r.missing.length?`<div class="warnbox">缺少 ${r.missing.length} 張：<br>${r.missing.map(esc).join('<br>')}</div>`:''}
+      <button class="ghost big" data-act="close">關閉</button>`);
+  } finally{ busy(false); }
+}
+
+/* ============ Events ============ */
+function goBack(){
+  if(!$('#live').classList.contains('hidden')) return stopLive();
+  if(!$('#zoom').classList.contains('hidden')) return $('#zoom').classList.add('hidden');
+  if(!$('#modal').classList.contains('hidden')) return closeModal();
+  if(S.view==='tree') return renderProject();
+  if(S.view==='project') return goHome();
+}
+const ACT = {
+  back: goBack, upload: uploadAll, newProject, addTrees, prefetch, addWork, rmTree,
+  rename: () => { ls('wcr_name',''); who(); renderHome(); },
+  open: d => openProject(d.id),
+  pickSrc: d => pickSrc(+d.i),
+  reloadSrc: () => loadSource(true),
+  refresh: () => openProject(S.pid),
+  tree: d => { S.tree=d.tree; renderTree(); window.scrollTo(0,0); },
+  report: d => report(d.tree || ''),
+  slot: d => openSlot(d.work, +d.seq, d.phase),
+  cnt: d => changeCount(d.work, +d.d),
+  rmWork: d => rmWork(d.work),
+  cam: () => { prepShot(); $('#camIn').click(); },
+  gal: () => { prepShot(); $('#galIn').click(); },
+  live: () => { prepShot(); return startLive(); },
+  lvClose: stopLive, lvShoot: shootLive,
+  lvMode: () => setLv(S.lvMode==='split' ? 'ghost' : 'split'),
+  confirm: confirmShot,
+  retake: () => openSlot(S.slot.work, S.slot.seq, S.slot.phase),
+  close: closeModal,
+  zoom: (d, el) => { if(!el.src) return; $('#zoomImg').src = el.src; $('#zoom').classList.remove('hidden'); },
+  unzoom: () => $('#zoom').classList.add('hidden')
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if(!el) return;
+  const f = ACT[el.dataset.act]; if(!f) return;
+  e.preventDefault();
+  try { const result=f(el.dataset, el);
+    if(result && typeof result.catch==='function') result.catch(showErr);
+  } catch(err){ showErr(err); }
+});
+document.addEventListener('input', e => { if(e.target.id==='srcQ') renderSrc(); });
+document.addEventListener('change', e => { if(e.target.id==='autoUp'){ S.auto = e.target.checked; ls('wcr_auto', S.auto?'1':'0'); } });
+$('#lvOp').addEventListener('input', e => { $('#lvGhost').style.opacity = e.target.value/100; });
+['#camIn','#galIn'].forEach(id => $(id).addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value=''; if(!f) return;
+  busy(true,'處理相片…');
+  try{ S.pending = await compress(f); S.pendingAt = new Date(f.lastModified || Date.now()).toISOString(); busy(false); await showReview(); }
+  catch(err){ showErr(err); }
+}));
+window.addEventListener('online', () => { if(S.auto && Object.keys(S.queue).length) uploadAll(); });
+
+(async function init(){
+  S.auto = ls('wcr_auto') !== '0';
+  try{ await DB.open(); }catch(e){ toast('本機儲存不可用：相片會即時上載，請保持網絡', 5000); }
+  try{ (await DB.all('queue') || []).forEach(r => S.queue[r.key] = r); }catch(e){}
+  updQ();
+  try{ S.boot = await run('getBootstrap'); renderHome(); }
+  catch(e){ $('#view').innerHTML = `<div class="card warnbox">載入失敗：${esc((e&&e.message)||e)}<br>請檢查 Worker API_URL、Cloudflare 設定同 Apps Script 部署。</div>`; }
+})();
+</script>
+</body>
+</html>
