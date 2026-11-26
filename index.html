@@ -416,11 +416,11 @@ function renderProject(){
       <div class="sub">${its.map(i=>esc(i.work)).join(' · ')}</div>
       <div class="team-counts">${(()=>{const v=teamSummary(its);return `<span>✅ ${v.completed} 工序完成</span><span>📷 ${v.ready} 待影 After</span><span>⚠ 欠 ${v.missing} 張</span>`;})()}</div>${bar(p)}</div>`; }).join('') || '<p class="sub">未有樹木，請喺下面加入</p>'}</div>
   <section class="card"><details class="new-tree-details" ${ts.length?'':'open'}><summary>新增樹木／工序</summary>
-    <div class="section-hint">一般前後對照預設只影 1 個角度（Before + After），有需要先增加。</div>
+    <div class="section-hint">一般工序預設 1 個角度；Whole View 只供需要整體參考相時選填，唔會自動加入。</div>
     <textarea id="ntIds" rows="3" placeholder="樹號：每行一個或逗號分隔，可用範圍（例：T1-T20, IS4049）"></textarea>
     <div class="sub" style="margin:6px 0">要做嘅工序（同一批樹用同一套，之後可逐棵再改）</div>
     ${wt.map((w,i)=>`<label class="wk"><input type="checkbox" data-wi="${i}" ${w.fixed?'checked disabled':''}>
-      <span class="wn">${esc(w.name)}<small>${w.mode==='pair'?'前後對照 · 預設 1 個角度':'記錄相'}</small></span>
+      <span class="wn">${esc(w.name)}${w.name==='Whole View'?'（整體參考相・選填）':''}<small>${w.mode==='pair'?'前後對照 · 預設 1 個角度':'記錄相'}</small></span>
       <input type="number" min="1" max="30" value="${w.def}" data-wc="${i}"><small>${w.mode==='pair'?'角度':'張'}</small></label>`).join('')}
     <div class="row gap" style="margin-top:6px"><input id="ntCustom" placeholder="其他工序（自訂，可留空）">
       <select id="ntCustomMode"><option value="pair">前後對照</option><option value="record">記錄相</option></select>
@@ -465,7 +465,7 @@ function workCard(it){
       <div class="btnrow"><button class="small" data-act="cnt" data-work="${w}" data-d="1">＋${pair?'角度':'張數'}</button>
       <button class="small" data-act="cnt" data-work="${w}" data-d="-1">－${pair?'角度':'張數'}</button>
       ${pair&&it.count>1?`<button class="small" data-act="oneAngle" data-work="${w}">改為 1 個角度</button>`:''}
-      ${it.work!=='Whole View'?`<button class="small warn" data-act="rmWork" data-work="${w}">刪除工序</button>`:''}</div></details></section>`;
+      <button class="small warn" data-act="rmWork" data-work="${w}">刪除工序</button></div></details></section>`;
 }
 function renderTree(){
   S.view='tree'; const t=S.tree, its=itemsOf(t), p=prog(its);
@@ -513,6 +513,7 @@ async function addTrees(){
     works.push({work:w.name, mode:w.mode, count:c}); });
   const cn=$('#ntCustom').value.trim();
   if(cn) works.push({work:cn, mode:$('#ntCustomMode').value, count:+$('#ntCustomCnt').value||1});
+  if(!works.length) return toast('請先揀最少一項工序（Whole View 已改為選填）');
   if(!confirm(`加入 ${ids.length} 棵樹：${ids.slice(0,10).join(', ')}${ids.length>10?' …':''}\n\n工序：${works.map(w=>w.work+' ×'+w.count).join('、')}`)) return;
   busy(true,'儲存中…'); try{ setData(await run('addTrees', S.pid, ids, works)); renderProject(); toast('已加入'); } finally{ busy(false); }
 }
