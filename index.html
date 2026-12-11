@@ -560,41 +560,47 @@ async function applyLiveZoom(z){
 
 S.singleMode = false;
 
-async function detectRearCams(activeTrack){
+function updateLensBtn(){
+  const btn = $('#lvLensBtn');
+  if(!btn) return;
+  if(S.rearCams && S.rearCams.length > 1){
+    btn.style.display = '';
+    btn.textContent = `🔄 換鏡 (${S.camIdx+1}/${S.rearCams.length})`;
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+async function detectRearCams(activeTrack, keepIdx){
   if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
   try{
     const devs = await navigator.mediaDevices.enumerateDevices();
     const vids = devs.filter(d => d.kind === 'videoinput');
     const rears = vids.filter(d => !/front|user|前置|自拍/i.test(d.label));
     S.rearCams = rears.length ? rears : vids;
-    const curId = activeTrack && activeTrack.getSettings ? activeTrack.getSettings().deviceId : '';
-    const idx = S.rearCams.findIndex(d => d.deviceId === curId);
-    if(idx >= 0) S.camIdx = idx;
-    const btn = $('#lvLensBtn');
-    if(btn){
-      if(S.rearCams.length > 1){
-        btn.style.display = '';
-        btn.textContent = `🔄 換鏡 (${S.camIdx+1}/${S.rearCams.length})`;
-      } else {
-        btn.style.display = 'none';
-      }
+    if(!keepIdx){
+      const curId = activeTrack && activeTrack.getSettings ? activeTrack.getSettings().deviceId : '';
+      const idx = S.rearCams.findIndex(d => d.deviceId === curId);
+      if(idx >= 0) S.camIdx = idx;
     }
+    updateLensBtn();
   }catch(e){}
 }
 
 async function switchLiveLens(){
   if(!S.rearCams || S.rearCams.length <= 1) return toast('此裝置只偵測到單一後置鏡頭');
   S.camIdx = (S.camIdx + 1) % S.rearCams.length;
+  updateLensBtn();
   const targetDev = S.rearCams[S.camIdx];
   stopLive(true);
   await new Promise(r => setTimeout(r, 250));
-  await startLive(S.singleMode, targetDev.deviceId);
+  await startLive(S.singleMode, targetDev.deviceId, true);
   const lbl = targetDev.label || '';
   const tag = /ultra|wide|0\.5|0\.6|2,|3,/i.test(lbl) ? '廣角鏡頭' : `鏡頭 ${S.camIdx+1}/${S.rearCams.length}`;
-  toast('已切換至：' + tag, 1800);
+  toast(`已切換至：${tag} (${S.camIdx+1}/${S.rearCams.length})`, 1800);
 }
 
-async function startLive(singleMode, specificDeviceId){
+async function startLive(singleMode, specificDeviceId, keepIdx){
   const s=S.slot;
   if(!s) return;
   S.singleMode = !!singleMode;
@@ -673,7 +679,7 @@ async function startLive(singleMode, specificDeviceId){
     rng.max = S.zoomMax;
     await applyLiveZoom(1);
 
-    detectRearCams(track);
+    detectRearCams(track, keepIdx);
   } catch(e) { if(!$('#live').classList.contains('hidden')) liveError(cameraMessage(e)); }
 
   if(!singleMode){
