@@ -586,6 +586,8 @@ async function switchLiveLens(){
   if(!S.rearCams || S.rearCams.length <= 1) return toast('此裝置只偵測到單一後置鏡頭');
   S.camIdx = (S.camIdx + 1) % S.rearCams.length;
   const targetDev = S.rearCams[S.camIdx];
+  stopLive(true);
+  await new Promise(r => setTimeout(r, 250));
   await startLive(S.singleMode, targetDev.deviceId);
   const lbl = targetDev.label || '';
   const tag = /ultra|wide|0\.5|0\.6|2,|3,/i.test(lbl) ? '廣角鏡頭' : `鏡頭 ${S.camIdx+1}/${S.rearCams.length}`;
@@ -625,21 +627,36 @@ async function startLive(singleMode, specificDeviceId){
     ? { deviceId: { exact: specificDeviceId }, width: { ideal: 1920 }, height: { ideal: 1440 } }
     : { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } };
 
-  let streamPromise;
-  try {
-    streamPromise=navigator.mediaDevices.getUserMedia({audio:false, video:videoConstraint});
-  } catch(e) { liveError(cameraMessage(e)); return; }
-
   const refPromise = (!singleMode && s.refKey) ? (s.ref ? Promise.resolve(s.ref) : imageFor(s.refKey)) : Promise.resolve(null);
   try {
-    const stream=await streamPromise;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio:false, video:videoConstraint});
+    } catch(firstErr) {
+      if(specificDeviceId){
+        stream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1440}}});
+      } else {
+        throw firstErr;
+      }
+    }
     if($('#live').classList.contains('hidden') || S.slot!==s){
       stream.getTracks().forEach(t=>t.stop()); return;
     }
     S.stream=stream;
     const track = stream.getVideoTracks()[0];
     S.track = track;
-    await detectRearCams(track);
+
+    const video=$('#lvVid');
+    video.setAttribute('playsinline','');
+    video.muted=true;
+    video.srcObject=stream;
+    await new Promise(resolve => {
+      if(video.readyState >= 1) return resolve();
+      video.onloadedmetadata = () => resolve();
+      setTimeout(resolve, 600);
+    });
+    await video.play();
+    $('#lvShootBtn').disabled=false;
 
     const caps = (track && typeof track.getCapabilities === 'function') ? track.getCapabilities() : {};
     if(caps && caps.zoom && caps.zoom.max > 1){
@@ -656,10 +673,7 @@ async function startLive(singleMode, specificDeviceId){
     rng.max = S.zoomMax;
     await applyLiveZoom(1);
 
-    const video=$('#lvVid'); video.srcObject=stream;
-    video.setAttribute('playsinline',''); video.muted=true;
-    await video.play();
-    $('#lvShootBtn').disabled=false;
+    detectRearCams(track);
   } catch(e) { if(!$('#live').classList.contains('hidden')) liveError(cameraMessage(e)); }
 
   if(!singleMode){
@@ -681,11 +695,11 @@ function setLv(m){
   $('#lvGhost').style.opacity = $('#lvOp').value/100;
 }
 
-function stopLive(){
+function stopLive(keepOpen){
   if(S.stream) S.stream.getTracks().forEach(t=>t.stop());
   S.stream=null; S.track=null;
   const v=$('#lvVid'); v.pause(); v.srcObject=null; v.style.transform='scale(1)';
-  $('#live').classList.add('hidden');
+  if(!keepOpen) $('#live').classList.add('hidden');
 }
 
 async function shootLive(){
