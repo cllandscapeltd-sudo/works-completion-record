@@ -108,7 +108,7 @@ details summary{cursor:pointer;padding:4px 0}
   <div id="lvError" class="lv-error hidden"></div>
   <div class="lv-ctrl">
     <div class="lv-zrow" id="lvZoomChips">
-      <span style="min-width:48px;color:#ccc" id="lvZoomModeLbl">變焦</span>
+      <button type="button" class="zchip" id="lvLensBtn" data-act="lvSwitchLens" style="background:#1565c0;border-color:#1e88e5">🔄 廣角/換鏡</button>
       <button type="button" class="zchip" data-act="lvZoomStep" data-d="-0.2">－</button>
       <button type="button" class="zchip on" data-act="lvZoom" data-z="1">1x</button>
       <button type="button" class="zchip" data-act="lvZoom" data-z="1.5">1.5x</button>
@@ -139,7 +139,7 @@ details summary{cursor:pointer;padding:4px 0}
 /* ============ State & utils ============ */
 const S = { boot:null, pid:null, data:null, photos:{}, queue:{}, mem:{}, tree:null, view:'home',
             slot:null, pending:null, pendingAt:null, stream:null, track:null,
-            nativeZoom:false, zoomMin:1, zoomMax:4, zoomVal:1, pinchDist:0, pinchZoom:1,
+            nativeZoom:false, zoomMin:1, zoomMax:4, zoomVal:1, pinchDist:0, pinchZoom:1, rearCams:[], camIdx:0,
             lvMode:'split', uploading:false, auto:true };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -548,7 +548,7 @@ async function applyLiveZoom(z){
     S.zoomMax = 4;
     $('#lvZoomRange').min = 1;
     $('#lvZoomRange').max = 4;
-    $('#lvZoomModeLbl').textContent = '數位變焦';
+    
   }
   const safeDigital = Math.max(1, clamped);
   S.zoomVal = safeDigital;
@@ -558,9 +558,44 @@ async function applyLiveZoom(z){
   video.style.transform = `scale(${safeDigital})`;
 }
 
-async function startLive(singleMode){
+S.singleMode = false;
+
+async function detectRearCams(activeTrack){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  try{
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const vids = devs.filter(d => d.kind === 'videoinput');
+    const rears = vids.filter(d => !/front|user|前置|自拍/i.test(d.label));
+    S.rearCams = rears.length ? rears : vids;
+    const curId = activeTrack && activeTrack.getSettings ? activeTrack.getSettings().deviceId : '';
+    const idx = S.rearCams.findIndex(d => d.deviceId === curId);
+    if(idx >= 0) S.camIdx = idx;
+    const btn = $('#lvLensBtn');
+    if(btn){
+      if(S.rearCams.length > 1){
+        btn.style.display = '';
+        btn.textContent = `🔄 換鏡 (${S.camIdx+1}/${S.rearCams.length})`;
+      } else {
+        btn.style.display = 'none';
+      }
+    }
+  }catch(e){}
+}
+
+async function switchLiveLens(){
+  if(!S.rearCams || S.rearCams.length <= 1) return toast('此裝置只偵測到單一後置鏡頭');
+  S.camIdx = (S.camIdx + 1) % S.rearCams.length;
+  const targetDev = S.rearCams[S.camIdx];
+  await startLive(S.singleMode, targetDev.deviceId);
+  const lbl = targetDev.label || '';
+  const tag = /ultra|wide|0\.5|0\.6|2,|3,/i.test(lbl) ? '廣角鏡頭' : `鏡頭 ${S.camIdx+1}/${S.rearCams.length}`;
+  toast('已切換至：' + tag, 1800);
+}
+
+async function startLive(singleMode, specificDeviceId){
   const s=S.slot;
   if(!s) return;
+  S.singleMode = !!singleMode;
   if(!singleMode && !s.refKey) return toast('請先選擇 After 相');
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     return toast('瀏覽器唔支援即時鏡頭，請用 Chrome HTTPS 網址',5000);
@@ -569,8 +604,10 @@ async function startLive(singleMode){
   $('#live').classList.remove('hidden');
   $('#lvError').classList.add('hidden');
   $('#lvShootBtn').disabled=true;
-  $('#lvRef').removeAttribute('src');
-  $('#lvGhost').removeAttribute('src');
+  if(!specificDeviceId){
+    $('#lvRef').removeAttribute('src');
+    $('#lvGhost').removeAttribute('src');
+  }
 
   if(singleMode){
     setLv('single');
@@ -578,16 +615,19 @@ async function startLive(singleMode){
     $('#lvModeBtn').classList.add('hidden');
     $('#lvOp').classList.add('hidden');
   } else {
-    setLv('split');
+    setLv(S.lvMode || 'split');
     $('#lvCamTag').textContent = 'After（鏡頭）';
     $('#lvModeBtn').classList.remove('hidden');
     $('#lvOp').classList.remove('hidden');
   }
 
+  const videoConstraint = specificDeviceId
+    ? { deviceId: { exact: specificDeviceId }, width: { ideal: 1920 }, height: { ideal: 1440 } }
+    : { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } };
+
   let streamPromise;
   try {
-    streamPromise=navigator.mediaDevices.getUserMedia({audio:false,
-      video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}});
+    streamPromise=navigator.mediaDevices.getUserMedia({audio:false, video:videoConstraint});
   } catch(e) { liveError(cameraMessage(e)); return; }
 
   const refPromise = (!singleMode && s.refKey) ? (s.ref ? Promise.resolve(s.ref) : imageFor(s.refKey)) : Promise.resolve(null);
@@ -599,18 +639,17 @@ async function startLive(singleMode){
     S.stream=stream;
     const track = stream.getVideoTracks()[0];
     S.track = track;
+    await detectRearCams(track);
 
     const caps = (track && typeof track.getCapabilities === 'function') ? track.getCapabilities() : {};
     if(caps && caps.zoom && caps.zoom.max > 1){
       S.nativeZoom = true;
       S.zoomMin = caps.zoom.min || 1;
       S.zoomMax = Math.min(caps.zoom.max || 4, 8);
-      $('#lvZoomModeLbl').textContent = S.zoomMin < 1 ? '廣角/變焦' : '光學變焦';
     } else {
       S.nativeZoom = false;
       S.zoomMin = 1;
       S.zoomMax = 4;
-      $('#lvZoomModeLbl').textContent = '數位變焦';
     }
     const rng = $('#lvZoomRange');
     rng.min = S.zoomMin;
@@ -734,6 +773,7 @@ const ACT = {
   gal: () => { prepShot(); $('#galIn').click(); },
   live: () => { prepShot(); return startLive(false); },
   liveSingle: () => { prepShot(); return startLive(true); },
+  lvSwitchLens: switchLiveLens,
   lvZoom: d => applyLiveZoom(parseFloat(d.z)),
   lvZoomStep: d => applyLiveZoom((S.zoomVal || 1) + parseFloat(d.d)),
   lvClose: stopLive, lvShoot: shootLive,
