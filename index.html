@@ -107,12 +107,17 @@ details summary{cursor:pointer;padding:4px 0}
   </div>
   <div id="lvError" class="lv-error hidden"></div>
   <div class="lv-ctrl">
-    <div class="lv-zrow">
-      <span style="min-width:46px;color:#ccc" id="lvZoomModeLbl">變焦</span>
+    <div class="lv-zrow" id="lvZoomChips">
+      <span style="min-width:48px;color:#ccc" id="lvZoomModeLbl">變焦</span>
+      <button type="button" class="zchip" data-act="lvZoomStep" data-d="-0.2">－</button>
       <button type="button" class="zchip on" data-act="lvZoom" data-z="1">1x</button>
       <button type="button" class="zchip" data-act="lvZoom" data-z="1.5">1.5x</button>
       <button type="button" class="zchip" data-act="lvZoom" data-z="2">2x</button>
       <button type="button" class="zchip" data-act="lvZoom" data-z="3">3x</button>
+      <button type="button" class="zchip" data-act="lvZoomStep" data-d="0.2">＋</button>
+    </div>
+    <div class="lv-zrow">
+      <span style="min-width:48px;color:#ffd54f;font-weight:700" id="lvZoomText">1.0x</span>
       <input type="range" id="lvZoomRange" min="1" max="4" step="0.05" value="1" title="鏡頭變焦">
     </div>
   </div>
@@ -134,7 +139,7 @@ details summary{cursor:pointer;padding:4px 0}
 /* ============ State & utils ============ */
 const S = { boot:null, pid:null, data:null, photos:{}, queue:{}, mem:{}, tree:null, view:'home',
             slot:null, pending:null, pendingAt:null, stream:null, track:null,
-            nativeZoom:false, zoomMax:4, zoomVal:1, pinchDist:0, pinchZoom:1,
+            nativeZoom:false, zoomMin:1, zoomMax:4, zoomVal:1, pinchDist:0, pinchZoom:1,
             lvMode:'split', uploading:false, auto:true };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -514,11 +519,15 @@ function liveError(message){
 }
 
 async function applyLiveZoom(z){
-  const clamped = Math.max(1, Math.min(S.zoomMax || 4, Number(z) || 1));
+  const minZ = S.zoomMin || 1;
+  const maxZ = S.zoomMax || 4;
+  const clamped = Math.max(minZ, Math.min(maxZ, Number(z) || 1));
   S.zoomVal = clamped;
   $('#lvZoomRange').value = clamped;
   $('#lvZoomBadge').textContent = clamped.toFixed(1) + 'x';
-  document.querySelectorAll('.zchip').forEach(b => {
+  const zTxt = $('#lvZoomText');
+  if(zTxt) zTxt.textContent = clamped.toFixed(1) + 'x';
+  document.querySelectorAll('.zchip[data-z]').forEach(b => {
     b.classList.toggle('on', Math.abs(parseFloat(b.dataset.z) - clamped) < 0.15);
   });
 
@@ -526,14 +535,27 @@ async function applyLiveZoom(z){
   if(S.nativeZoom && S.track){
     try{
       await S.track.applyConstraints({ advanced: [{ zoom: clamped }] });
-      video.style.transform = 'scale(1)';
-      return;
-    }catch(err){
-      S.nativeZoom = false;
-      $('#lvZoomModeLbl').textContent = '數位變焦';
-    }
+      // 驗證瀏覽器是否真的套用了硬體 zoom；部分 Android 機型雖不報錯但 settings.zoom 沒變
+      const stg = (typeof S.track.getSettings === 'function') ? S.track.getSettings() : {};
+      if(typeof stg.zoom === 'number' && Math.abs(stg.zoom - clamped) < 0.25){
+        video.style.transform = 'scale(1)';
+        return;
+      }
+    }catch(err){}
+    // 若硬體 zoom 無實際生效，自動改用數位變焦確保畫面與拍照一定同步放大
+    S.nativeZoom = false;
+    S.zoomMin = 1;
+    S.zoomMax = 4;
+    $('#lvZoomRange').min = 1;
+    $('#lvZoomRange').max = 4;
+    $('#lvZoomModeLbl').textContent = '數位變焦';
   }
-  video.style.transform = `scale(${clamped})`;
+  const safeDigital = Math.max(1, clamped);
+  S.zoomVal = safeDigital;
+  $('#lvZoomRange').value = safeDigital;
+  $('#lvZoomBadge').textContent = safeDigital.toFixed(1) + 'x';
+  if(zTxt) zTxt.textContent = safeDigital.toFixed(1) + 'x';
+  video.style.transform = `scale(${safeDigital})`;
 }
 
 async function startLive(singleMode){
@@ -579,17 +601,19 @@ async function startLive(singleMode){
     S.track = track;
 
     const caps = (track && typeof track.getCapabilities === 'function') ? track.getCapabilities() : {};
-    if(caps && caps.zoom){
+    if(caps && caps.zoom && caps.zoom.max > 1){
       S.nativeZoom = true;
+      S.zoomMin = caps.zoom.min || 1;
       S.zoomMax = Math.min(caps.zoom.max || 4, 8);
-      $('#lvZoomModeLbl').textContent = '光學變焦';
+      $('#lvZoomModeLbl').textContent = S.zoomMin < 1 ? '廣角/變焦' : '光學變焦';
     } else {
       S.nativeZoom = false;
+      S.zoomMin = 1;
       S.zoomMax = 4;
       $('#lvZoomModeLbl').textContent = '數位變焦';
     }
     const rng = $('#lvZoomRange');
-    rng.min = 1;
+    rng.min = S.zoomMin;
     rng.max = S.zoomMax;
     await applyLiveZoom(1);
 
@@ -711,6 +735,7 @@ const ACT = {
   live: () => { prepShot(); return startLive(false); },
   liveSingle: () => { prepShot(); return startLive(true); },
   lvZoom: d => applyLiveZoom(parseFloat(d.z)),
+  lvZoomStep: d => applyLiveZoom((S.zoomVal || 1) + parseFloat(d.d)),
   lvClose: stopLive, lvShoot: shootLive,
   lvMode: () => setLv(S.lvMode==='split' ? 'ghost' : 'split'),
   confirm: confirmShot,
@@ -735,16 +760,18 @@ $('#lvZoomRange').addEventListener('input', e => { applyLiveZoom(parseFloat(e.ta
 const lvStage = $('#lvStage');
 lvStage.addEventListener('touchstart', e => {
   if(e.touches.length === 2){
+    e.preventDefault();
     S.pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     S.pinchZoom = S.zoomVal || 1;
   }
-}, {passive:true});
+}, {passive:false});
 lvStage.addEventListener('touchmove', e => {
   if(e.touches.length === 2 && S.pinchDist > 0){
+    e.preventDefault();
     const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     applyLiveZoom(S.pinchZoom * (dist / S.pinchDist));
   }
-}, {passive:true});
+}, {passive:false});
 
 ['#camIn','#galIn'].forEach(id => $(id).addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value=''; if(!f) return;
